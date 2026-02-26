@@ -1,0 +1,80 @@
+# import os
+# from pathlib import Path
+# from langchain_community.vectorstores import Chroma
+# from langchain_ollama import OllamaEmbeddings
+# from langchain.text_splitter import RecursiveCharacterTextSplitter
+# from langchain.schema import Document
+
+# class DataManager:
+#     """
+#     Handles local storage and RAG integration for story projects.
+#     """
+#     def __init__(self, stories_dir: str = "stories", config_dir: str = "config"):
+#         self.stories_dir = Path(stories_dir)
+#         self.config_dir = Path(config_dir)
+#         self.stories_dir.mkdir(parents=True, exist_ok=True)
+#         self.config_dir.mkdir(parents=True, exist_ok=True)
+        
+#         self.instructions_path = self.config_dir / "dm_instructions.txt"
+#         if not self.instructions_path.exists():
+#             self.instructions_path.write_text("You are a master storyteller and Dungeon Master.", encoding="utf-8")
+
+#         self.embeddings = OllamaEmbeddings(model="llama3.1") # Using same model for embeddings if possible or default
+#         self.vectorstore = None
+#         self.current_story_file = None
+
+#     def list_stories(self) -> list[str]:
+#         """List all .txt files in the stories directory."""
+#         return [f.name for f in self.stories_dir.glob("*.txt")]
+
+#     def get_instructions(self) -> str:
+#         """Read storyteller instructions."""
+#         return self.instructions_path.read_text(encoding="utf-8")
+
+#     def save_instructions(self, content: str):
+#         """Save storyteller instructions."""
+#         self.instructions_path.write_text(content, encoding="utf-8")
+
+#     def load_story(self, filename: str):
+#         """Load a story file and index it for RAG."""
+#         path = self.stories_dir / filename
+#         if not path.exists():
+#             path.touch()
+        
+#         self.current_story_file = path
+#         content = path.read_text(encoding="utf-8")
+        
+#         if content.strip():
+#             self._index_content(content)
+#         else:
+#             # Initialize empty vectorstore or clear existing
+#             self.vectorstore = None
+
+#     def _index_content(self, content: str):
+#         """Index story content into ChromaDB."""
+#         text_splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
+#         docs = [Document(page_content=x) for x in text_splitter.split_text(content)]
+        
+#         # Use PersistentClient internally via LangChain's Chroma wrapper
+#         self.vectorstore = Chroma.from_documents(
+#             documents=docs,
+#             embedding=self.embeddings,
+#             persist_directory="./chroma_db_storage"
+#         )
+
+#     def query_context(self, query: str, k: int = 3) -> str:
+#         """Query ChromaDB for relevant story beats."""
+#         if not self.vectorstore:
+#             return ""
+        
+#         results = self.vectorstore.similarity_search(query, k=k)
+#         return "\n\n".join([doc.page_content for doc in results])
+
+#     def append_to_story(self, content: str):
+#         """Append new content to the selected story file."""
+#         if self.current_story_file:
+#             with open(self.current_story_file, "a", encoding="utf-8") as f:
+#                 f.write(f"\n\n{content}")
+#             # Re-index after append to keep RAG fresh
+#             full_content = self.current_story_file.read_text(encoding="utf-8")
+#             self._index_content(full_content)

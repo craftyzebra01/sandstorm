@@ -1,0 +1,3 @@
+- ollama running externally
+- docker-compose will handle the rest
+- python install too
